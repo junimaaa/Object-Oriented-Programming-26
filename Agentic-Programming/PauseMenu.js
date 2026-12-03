@@ -1,6 +1,6 @@
 export class PauseMenu {
     constructor(menuElement) {
-        this.mentElement = menuElement;
+        this.menuElement = menuElement;
         this.isOpen = false;
     }
 

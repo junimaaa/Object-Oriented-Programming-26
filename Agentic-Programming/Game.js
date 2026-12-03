@@ -50,7 +50,7 @@ export class Game {
 
     updateStatus(message){
         this.statusElement.textContent = message;
-        this.moveElement.textConctent = this.moveCounter.count;
+        this.moveElement.textContent = this.moveCounter.count;
         this.renderer.draw(this.board, this.player);
     }
 }
