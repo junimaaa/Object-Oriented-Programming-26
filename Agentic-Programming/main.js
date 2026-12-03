@@ -17,7 +17,7 @@ const controllerInput = new ControllerInput(game, pauseMenu);
 ControllerInput.connect();
 
 document.querySelector("#resume-button").addEventListener("click", () => pauseMenu.close());
-document.querySelector("#restart-button").addEventListener("click", () => => {
+document.querySelector("#restart-button").addEventListener("click", () => {
     game.restart();
     pauseMenu.close();
 });
