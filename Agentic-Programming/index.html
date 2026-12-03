@@ -1,0 +1,34 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Block Prototype</title>
+  <link rel="stylesheet" href="style.css" />
+</head>
+<body>
+  <main>
+    <h1>Block Prototype</h1>
+    <p>Move the player to the goal.</p>
+
+    <section class="game-panel">
+      <div class="status-row">
+        <span>Moves: <strong id="move-count">0</strong></span>
+        <span id="game-status">Game starting...</span>
+      </div>
+      <canvas id="game-canvas" width="500" height="500"></canvas>
+      <p>Use WASD or the arrow keys. Press Escape for the menu.</p>
+    </section>
+
+    <!-- TODO: Add the pause menu here. -->
+    <div id="pause-menu" class="hidden">
+      <h2>Paused</h2>
+      <button id="resume-button">Resume</button>
+      <button id="restart-button">Restart</button>
+      <button id="new-board-button">New Board</button>
+    </div>
+  </main>
+
+  <script type="module" src="js/main.js"></script>
+</body>
+</html>
