@@ -13,8 +13,7 @@ const game = new Game(renderer, statusElement, moveElement);
 const pauseMenu = new PauseMenu(menuElement);
 const controllerInput = new ControllerInput(game, pauseMenu);
 
-// TODO: Connect the input controller after its methods are implemented
-ControllerInput.connect();
+controllerInput.connect();
 
 document.querySelector("#resume-button").addEventListener("click", () => pauseMenu.close());
 document.querySelector("#restart-button").addEventListener("click", () => {

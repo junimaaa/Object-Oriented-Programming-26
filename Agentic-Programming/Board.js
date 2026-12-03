@@ -12,6 +12,6 @@ export class Board{
     }
 
     isWall(position){
-        return this.wallls.some((wall) => wall.equals(position));
+        return this.walls.some((wall) => wall.equals(position));
     }
 }
