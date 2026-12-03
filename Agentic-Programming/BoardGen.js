@@ -3,6 +3,9 @@ import { Position } from "./Position.js";
 
 export class BoardGen {
     constructor(size = 10){
+        if (!Number.isInteger(size) || size <= 0) {
+            throw new RangeError("Board size must be a positive integer.");
+        }
         this.size = size;
     }
     createBoard() {
