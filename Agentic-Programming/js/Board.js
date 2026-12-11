@@ -1,9 +1,10 @@
 export class Board{
-    constructor(size, walls, start, goal){
+    constructor(size, walls, start, goal, movableBlocks = []){
         this.size = size;
         this.walls = walls;
         this.start = start;
         this.goal = goal;
+        this.movableBlocks = movableBlocks;
     }
     
     isInside(position){
@@ -13,5 +14,9 @@ export class Board{
 
     isWall(position){
         return this.walls.some((wall) => wall.equals(position));
+    }
+
+    isMovableBlock(position){
+        return this.movableBlocks.some((block) => block.equals(position));
     }
 }

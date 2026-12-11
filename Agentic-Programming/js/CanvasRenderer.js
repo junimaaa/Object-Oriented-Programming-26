@@ -17,6 +17,7 @@ export class CanvasRenderer {
 
         for(const wall of board.walls) this.drawCell(wall, cellSize, "#536a92")
         this.drawCell(board.goal, cellSize, "#79d9c0");
+        for(const block of board.movableBlocks) this.drawCell(block, cellSize, "#e8754f")
         this.drawCell(player.position, cellSize, "#ffbd69");
     }
 

@@ -26,18 +26,43 @@ export class Game {
         if (this.isComplete) return;
         const nextPosition = this.player.position.movedBy(rowChange, columnChange);
 
-        if(!this.collisionManager.canMove(this.board, nextPosition)) {
+        if (this.board.isWall(nextPosition) || !this.board.isInside(nextPosition)) {
             this.updateStatus("That space is blocked.");
             return;
+        }
+
+        if (this.board.isMovableBlock(nextPosition)) {
+            if (!this.pushBlocks(nextPosition, rowChange, columnChange)) {
+                this.updateStatus("There is no room to push that block.");
+                return;
+            }
         }
         this.player.moveTo(nextPosition);
         this.moveCounter.increase();
 
-        if (this.player.position.equals(this.board.goal)) {
+        if (this.player.position.equals(this.board.goal) || this.board.isMovableBlock(this.board.goal)) {
             this.handleGoalReached();
         } else{
             this.updateStatus("Keep going.");
         }
+    }
+
+    pushBlocks(firstBlock, rowChange, columnChange) {
+        const blocks = [];
+        let current = firstBlock;
+
+        while (this.board.isMovableBlock(current)) {
+            blocks.push(current);
+            current = current.movedBy(rowChange, columnChange);
+        }
+
+        if (!this.collisionManager.canMove(this.board, current)) return false;
+
+        for (let index = blocks.length - 1; index >= 0; index -= 1) {
+            blocks[index].row += rowChange;
+            blocks[index].column += columnChange;
+        }
+        return true;
     }
 
     handleGoalReached() {
