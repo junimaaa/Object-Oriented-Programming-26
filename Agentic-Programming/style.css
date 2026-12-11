@@ -16,3 +16,9 @@ button { margin: 5px; padding: 8px 12px; cursor: pointer; }
 #game-status { color: #79d9c0; }
 #pause-menu { margin-top: 16px; padding: 16px; background: #293852; border-radius: 10px; }
 .hidden { display: none; }
+.legend { display: flex; justify-content: center; gap: 14px; flex-wrap: wrap; font-size: 0.85rem; color: #c8d4ea; }
+.legend span { display: inline-flex; align-items: center; gap: 5px; }
+.legend-swatch { width: 12px; height: 12px; display: inline-block; border-radius: 3px; }
+.goal-swatch { background: #79d9c0; }
+.block-swatch { background: #e8754f; }
+.wall-swatch { background: #536a92; }
