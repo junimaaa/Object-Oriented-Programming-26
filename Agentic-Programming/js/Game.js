@@ -34,10 +34,16 @@ export class Game {
         this.moveCounter.increase();
 
         if (this.player.position.equals(this.board.goal)) {
-            this.startNewGame("Goal reached! New board loaded.");
+            this.handleGoalReached();
         } else{
             this.updateStatus("Keep going.");
         }
+    }
+
+    handleGoalReached() {
+        // Start a completely new game so the old player, board, and move
+        // count cannot carry over after reaching the goal.
+        this.startNewGame("Goal reached! New board loaded.");
     }
 
     restart() {

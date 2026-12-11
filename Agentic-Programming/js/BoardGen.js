@@ -24,22 +24,20 @@ export class BoardGen {
     createWallSegments(start, goal) {
         const walls = [];
         const wallKeys = new Set();
-        const lineCount = Math.max(1, Math.floor(this.size / 3));
-        const maxLength = Math.max(1, Math.ceil(this.size * 0.65));
-        const minLength = this.size > 1 ? Math.min(2, maxLength) : 1;
+        // Keep the walls in parallel rows. Each row has an opening so that
+        // the player can always work their way from one side of the board to
+        // the other instead of having to rely on scattered random blocks.
+        const gapWidth = this.size >= 6 ? 2 : 1;
 
-        for (let line = 0; line < lineCount; line += 1) {
-            const horizontal = Math.random() < 0.5;
-            const length = this.randomInteger(minLength, maxLength);
-            const fixedIndex = this.randomInteger(0, this.size - 1);
-            const startIndex = this.randomInteger(0, this.size - length);
+        for (let row = 2; row < this.size - 1; row += 3) {
+            const firstGap = this.randomInteger(1, this.size - gapWidth - 1);
 
-            for (let offset = 0; offset < length; offset += 1) {
-                const row = horizontal ? fixedIndex : startIndex + offset;
-                const column = horizontal ? startIndex + offset : fixedIndex;
+            for (let column = 1; column < this.size - 1; column += 1) {
+                const isOpening = column >= firstGap && column < firstGap + gapWidth;
+                if (isOpening) continue;
+
                 const position = new Position(row, column);
                 const key = `${row},${column}`;
-
                 if (!position.equals(start) && !position.equals(goal) && !wallKeys.has(key)) {
                     wallKeys.add(key);
                     walls.push(position);
