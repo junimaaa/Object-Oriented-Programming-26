@@ -14,22 +14,44 @@ export class BoardGen {
 
         let board;
         do {
-            const walls = [];
-
-            for (let row = 0; row < this.size; row += 1) {
-                for (let column = 0; column < this.size; column += 1) {
-                    const position = new Position(row, column);
-                    const isProtected = position.equals(start) || position.equals(goal);
-                    if (!isProtected && Math.random() < 0.2) {
-                        walls.push(position);
-                    }
-                }
-            }
-
+            const walls = this.createWallSegments(start, goal);
             board = new Board(this.size, walls, start, goal);
         } while (!this.hasPath(board));
 
         return board;
+    }
+
+    createWallSegments(start, goal) {
+        const walls = [];
+        const wallKeys = new Set();
+        const lineCount = Math.max(1, Math.floor(this.size / 3));
+        const maxLength = Math.max(1, Math.ceil(this.size * 0.65));
+        const minLength = this.size > 1 ? Math.min(2, maxLength) : 1;
+
+        for (let line = 0; line < lineCount; line += 1) {
+            const horizontal = Math.random() < 0.5;
+            const length = this.randomInteger(minLength, maxLength);
+            const fixedIndex = this.randomInteger(0, this.size - 1);
+            const startIndex = this.randomInteger(0, this.size - length);
+
+            for (let offset = 0; offset < length; offset += 1) {
+                const row = horizontal ? fixedIndex : startIndex + offset;
+                const column = horizontal ? startIndex + offset : fixedIndex;
+                const position = new Position(row, column);
+                const key = `${row},${column}`;
+
+                if (!position.equals(start) && !position.equals(goal) && !wallKeys.has(key)) {
+                    wallKeys.add(key);
+                    walls.push(position);
+                }
+            }
+        }
+
+        return walls;
+    }
+
+    randomInteger(minimum, maximum) {
+        return Math.floor(Math.random() * (maximum - minimum + 1)) + minimum;
     }
 
     hasPath(board) {

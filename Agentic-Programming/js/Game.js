@@ -14,12 +14,12 @@ export class Game {
         this.startNewGame();
     }
 
-    startNewGame(){
+    startNewGame(statusMessage = "Find the goal."){
         this.board = this.generator.createBoard();
         this.player = new Player(this.board.start);
         this.moveCounter.reset();
         this.isComplete = false;
-        this.updateStatus("Find the goal.");
+        this.updateStatus(statusMessage);
     }
     
     move(rowChange, columnChange) {
@@ -34,8 +34,7 @@ export class Game {
         this.moveCounter.increase();
 
         if (this.player.position.equals(this.board.goal)) {
-            this.isComplete = true;
-            this.updateStatus("You reached the goal!");
+            this.startNewGame("Goal reached! New board loaded.");
         } else{
             this.updateStatus("Keep going.");
         }
