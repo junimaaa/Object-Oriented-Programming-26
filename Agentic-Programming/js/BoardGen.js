@@ -2,161 +2,155 @@ import { Board } from "./Board.js";
 import { Position } from "./Position.js";
 
 export class BoardGen {
-    constructor(size = 15) {
-        if (!Number.isInteger(size) || size < 9) {
-            throw new RangeError("Maze size must be an integer of at least 9.");
+    constructor(size = 11) {
+        if (!Number.isInteger(size) || size < 11) {
+            throw new RangeError("Arena size must be an integer of at least 11.");
         }
         this.size = size;
     }
 
     createBoard() {
+        const start = new Position(1, 1);
+        const goal = new Position(this.size - 4, this.size - 4);
+
         for (let attempt = 0; attempt < 100; attempt += 1) {
-            const start = new Position(1, 1);
-            const walls = this.createMazeWalls(start);
-            const maze = new Board(this.size, walls, start, start);
-            const goalData = this.chooseGoal(maze);
+            const walls = this.createWalls(start, goal);
+            const movableBlocks = this.createMovableBlocks(walls, start, goal);
+            const board = new Board(this.size, walls, start, goal, movableBlocks);
+            const pushStart = new Position(goal.row, goal.column - 2);
 
-            if (!goalData) continue;
-
-            const blocks = [
-                goalData.path[goalData.path.length - 2],
-                goalData.path[goalData.path.length - 4]
-            ].map((position) => new Position(position.row, position.column));
-
-            return new Board(this.size, walls, start, goalData.goal, blocks);
+            // The player must be able to reach the space behind the horizontal
+            // goal block. This keeps every generated board playable.
+            if (this.findPath(board, start, pushStart, true)) return board;
         }
 
-        throw new Error("Unable to generate a solvable Sokoban maze.");
+        throw new Error("Unable to generate a playable arena.");
     }
 
-    createMazeWalls(start) {
+    createWalls(start, goal) {
+        const walls = [];
         const wallKeys = new Set();
-        const lastCell = this.size % 2 === 0 ? this.size - 3 : this.size - 2;
-
-        for (let row = 0; row < this.size; row += 1) {
-            for (let column = 0; column < this.size; column += 1) {
-                wallKeys.add(`${row},${column}`);
+        const addWall = (row, column) => {
+            const key = `${row},${column}`;
+            if (row >= 0 && row < this.size && column >= 0 && column < this.size) {
+                wallKeys.add(key);
             }
+        };
+
+        // Keep the room contained by sealing its outer boundary.
+        for (let index = 0; index < this.size; index += 1) {
+            addWall(0, index);
+            addWall(this.size - 1, index);
+            addWall(index, 0);
+            addWall(index, this.size - 1);
         }
 
-        const removeWall = (row, column) => wallKeys.delete(`${row},${column}`);
-        const visited = new Set([`${start.row},${start.column}`]);
-        const stack = [start];
-        removeWall(start.row, start.column);
+        // The goal is in a pocket. Its right and lower sides are static walls,
+        // so the player cannot walk around a block and enter the goal directly.
+        addWall(goal.row, goal.column + 1);
+        addWall(goal.row + 1, goal.column);
 
-        while (stack.length > 0) {
-            const current = stack[stack.length - 1];
-            const neighbors = this.shuffle([
-                new Position(current.row - 2, current.column),
-                new Position(current.row + 2, current.column),
-                new Position(current.row, current.column - 2),
-                new Position(current.row, current.column + 2)
-            ].filter((position) => (
-                position.row >= 1 && position.row <= lastCell &&
-                position.column >= 1 && position.column <= lastCell &&
-                !visited.has(`${position.row},${position.column}`)
-            )));
+        const reserved = (row, column) => (
+            row >= goal.row - 2 && row <= goal.row + 1 &&
+            column >= goal.column - 2 && column <= goal.column + 1
+        );
 
-            if (neighbors.length === 0) {
-                stack.pop();
-                continue;
+        // Add short, separated wall segments so the arena has structure while
+        // remaining an open room rather than a one-cell-wide maze.
+        const segmentCount = Math.floor(this.size * 0.7);
+        for (let segment = 0; segment < segmentCount; segment += 1) {
+            const horizontal = Math.random() < 0.5;
+            const length = this.randomInteger(2, 4);
+            const row = this.randomInteger(2, this.size - 4);
+            const column = this.randomInteger(2, this.size - 4);
+            const cells = [];
+            let valid = true;
+
+            for (let offset = 0; offset < length; offset += 1) {
+                const wallRow = horizontal ? row : row + offset;
+                const wallColumn = horizontal ? column + offset : column;
+                if (
+                    wallRow >= this.size - 1 || wallColumn >= this.size - 1 ||
+                    reserved(wallRow, wallColumn) ||
+                    (wallRow === start.row && wallColumn === start.column)
+                ) {
+                    valid = false;
+                    break;
+                }
+                cells.push([wallRow, wallColumn]);
             }
 
-            const next = neighbors[0];
-            visited.add(`${next.row},${next.column}`);
-            removeWall(next.row, next.column);
-            removeWall((current.row + next.row) / 2, (current.column + next.column) / 2);
-            stack.push(next);
+            if (valid) cells.forEach(([wallRow, wallColumn]) => addWall(wallRow, wallColumn));
         }
 
-        return [...wallKeys].map((key) => {
+        wallKeys.forEach((key) => {
             const [row, column] = key.split(",").map(Number);
-            return new Position(row, column);
+            walls.push(new Position(row, column));
         });
+        return walls;
     }
 
-    chooseGoal(board) {
-        const candidates = [];
+    createMovableBlocks(walls, start, goal) {
+        const blocks = [
+            new Position(goal.row, goal.column - 1),
+            new Position(goal.row - 1, goal.column)
+        ];
+        const wallKeys = new Set(walls.map((wall) => `${wall.row},${wall.column}`));
 
-        for (let row = 1; row < board.size - 1; row += 1) {
-            for (let column = 1; column < board.size - 1; column += 1) {
-                const candidate = new Position(row, column);
-                if (board.isWall(candidate) || candidate.equals(board.start)) continue;
-
-                if (this.openNeighbors(board, candidate).length !== 1) continue;
-                const path = this.findPath(board, board.start, candidate);
-                if (path.length < 6 || !this.hasStraightEnding(path, 5)) continue;
-                candidates.push({ goal: candidate, path });
+        for (let attempt = 0; attempt < 100; attempt += 1) {
+            const candidate = new Position(
+                this.randomInteger(2, this.size - 3),
+                this.randomInteger(2, this.size - 3)
+            );
+            if (
+                !wallKeys.has(`${candidate.row},${candidate.column}`) &&
+                !candidate.equals(start) &&
+                !candidate.equals(goal) &&
+                !blocks.some((block) => block.equals(candidate)) &&
+                this.hasOpenSpaceAround(candidate, wallKeys)
+            ) {
+                blocks.push(candidate);
+                return blocks;
             }
         }
 
-        if (candidates.length === 0) return null;
-        return candidates[this.randomInteger(0, candidates.length - 1)];
+        return blocks;
     }
 
-    findPath(board, start, goal) {
+    hasOpenSpaceAround(position, wallKeys) {
+        const directions = [[-1, 0], [1, 0], [0, -1], [0, 1]];
+        return directions.filter(([rowChange, columnChange]) => {
+            const row = position.row + rowChange;
+            const column = position.column + columnChange;
+            return !wallKeys.has(`${row},${column}`);
+        }).length >= 2;
+    }
+
+    findPath(board, start, goal, avoidBlocks = false) {
         const queue = [start];
         const visited = new Set([this.key(start)]);
-        const previous = new Map();
         const directions = [[-1, 0], [1, 0], [0, -1], [0, 1]];
 
         while (queue.length > 0) {
             const current = queue.shift();
-            if (current.equals(goal)) break;
+            if (current.equals(goal)) return true;
 
             for (const [rowChange, columnChange] of directions) {
                 const next = current.movedBy(rowChange, columnChange);
                 const key = this.key(next);
-                if (board.isInside(next) && !board.isWall(next) && !visited.has(key)) {
+                if (
+                    board.isInside(next) &&
+                    !board.isWall(next) &&
+                    (!avoidBlocks || !board.isMovableBlock(next)) &&
+                    !visited.has(key)
+                ) {
                     visited.add(key);
-                    previous.set(key, current);
                     queue.push(next);
                 }
             }
         }
 
-        if (!visited.has(this.key(goal))) return [];
-
-        const path = [];
-        let current = goal;
-        while (current) {
-            path.unshift(current);
-            current = previous.get(this.key(current));
-        }
-        return path;
-    }
-
-    openNeighbors(board, position) {
-        return [[-1, 0], [1, 0], [0, -1], [0, 1]]
-            .map(([rowChange, columnChange]) => position.movedBy(rowChange, columnChange))
-            .filter((neighbor) => board.isInside(neighbor) && !board.isWall(neighbor));
-    }
-
-    hasStraightEnding(path, length) {
-        const end = path.length - 1;
-        const rowChange = path[end].row - path[end - 1].row;
-        const columnChange = path[end].column - path[end - 1].column;
-
-        for (let index = 1; index < length; index += 1) {
-            const current = path[end - index];
-            const previous = path[end - index - 1];
-            if (current.row - previous.row !== rowChange || current.column - previous.column !== columnChange) {
-                return false;
-            }
-        }
-        return true;
-    }
-
-    shuffle(values) {
-        for (let index = values.length - 1; index > 0; index -= 1) {
-            const swapIndex = this.randomInteger(0, index);
-            [values[index], values[swapIndex]] = [values[swapIndex], values[index]];
-        }
-        return values;
-    }
-
-    randomInteger(minimum, maximum) {
-        return Math.floor(Math.random() * (maximum - minimum + 1)) + minimum;
+        return false;
     }
 
     key(position) {
@@ -164,6 +158,10 @@ export class BoardGen {
     }
 
     hasPath(board) {
-        return this.findPath(board, board.start, board.goal).length > 0;
+        return this.findPath(board, board.start, board.goal);
+    }
+
+    randomInteger(minimum, maximum) {
+        return Math.floor(Math.random() * (maximum - minimum + 1)) + minimum;
     }
 }

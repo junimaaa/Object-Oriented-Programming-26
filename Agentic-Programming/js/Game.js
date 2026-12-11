@@ -31,7 +31,8 @@ export class Game {
             return;
         }
 
-        if (this.board.isMovableBlock(nextPosition)) {
+        const block = this.board.getMovableBlock(nextPosition);
+        if (block) {
             if (!this.pushBlocks(nextPosition, rowChange, columnChange)) {
                 this.updateStatus("There is no room to push that block.");
                 return;
@@ -42,7 +43,7 @@ export class Game {
 
         if (this.player.position.equals(this.board.goal) || this.board.isMovableBlock(this.board.goal)) {
             this.handleGoalReached();
-        } else{
+        } else {
             this.updateStatus("Keep going.");
         }
     }
@@ -52,11 +53,11 @@ export class Game {
         let current = firstBlock;
 
         while (this.board.isMovableBlock(current)) {
-            blocks.push(current);
+            blocks.push(this.board.getMovableBlock(current));
             current = current.movedBy(rowChange, columnChange);
         }
 
-        if (!this.collisionManager.canMove(this.board, current)) return false;
+        if (!this.collisionManager.canPush(this.board, firstBlock, rowChange, columnChange)) return false;
 
         for (let index = blocks.length - 1; index >= 0; index -= 1) {
             blocks[index].row += rowChange;

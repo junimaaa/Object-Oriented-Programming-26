@@ -8,19 +8,24 @@ const statusElement = document.querySelector("#game-status");
 const moveElement = document.querySelector("#move-count");
 const menuElement = document.querySelector("#pause-menu");
 
-const renderer = new CanvasRenderer(canvas);
-const game = new Game(renderer, statusElement, moveElement);
-const pauseMenu = new PauseMenu(menuElement);
-const controllerInput = new ControllerInput(game, pauseMenu);
+try {
+    const renderer = new CanvasRenderer(canvas);
+    const game = new Game(renderer, statusElement, moveElement);
+    const pauseMenu = new PauseMenu(menuElement);
+    const controllerInput = new ControllerInput(game, pauseMenu);
 
-controllerInput.connect();
+    controllerInput.connect();
 
-document.querySelector("#resume-button").addEventListener("click", () => pauseMenu.close());
-document.querySelector("#restart-button").addEventListener("click", () => {
-    game.restart();
-    pauseMenu.close();
-});
-document.querySelector("#new-board-button").addEventListener("click", () => {
-    game.startNewGame();
-    pauseMenu.close();
-});
+    document.querySelector("#resume-button").addEventListener("click", () => pauseMenu.close());
+    document.querySelector("#restart-button").addEventListener("click", () => {
+        game.restart();
+        pauseMenu.close();
+    });
+    document.querySelector("#new-board-button").addEventListener("click", () => {
+        game.startNewGame();
+        pauseMenu.close();
+    });
+} catch (error) {
+    console.error("Unable to start the game:", error);
+    statusElement.textContent = "Game failed to load. Refresh the page.";
+}
