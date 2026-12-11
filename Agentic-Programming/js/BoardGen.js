@@ -48,15 +48,15 @@ export class BoardGen {
         // Build a narrow goal lane. The walls above and below it prevent the
         // player from walking around the blocks, while the cap lets a block
         // pass over the goal without making the block itself the win trigger.
-        for (let column = goal.column - 4; column <= goal.column + 1; column += 1) {
+        for (let column = goal.column - 4; column <= goal.column + 2; column += 1) {
             addWall(goal.row - 1, column);
             addWall(goal.row + 1, column);
         }
-        addWall(goal.row, goal.column + 2);
+        addWall(goal.row, goal.column + 3);
 
         const reserved = (row, column) => (
             row >= goal.row - 1 && row <= goal.row + 1 &&
-            column >= goal.column - 4 && column <= goal.column + 2
+            column >= goal.column - 4 && column <= goal.column + 3
         );
 
         // Add short, separated wall segments so the arena has structure while
@@ -111,7 +111,7 @@ export class BoardGen {
                 !candidate.equals(start) &&
                 !candidate.equals(goal) &&
                 !blocks.some((block) => block.equals(candidate)) &&
-                !(candidate.row === goal.row && candidate.column >= goal.column - 4 && candidate.column <= goal.column + 1) &&
+                !(candidate.row === goal.row && candidate.column >= goal.column - 4 && candidate.column <= goal.column + 2) &&
                 this.hasOpenSpaceAround(candidate, wallKeys)
             ) {
                 blocks.push(candidate);
