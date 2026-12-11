@@ -15,13 +15,10 @@ export class BoardGen {
 
         for (let attempt = 0; attempt < 100; attempt += 1) {
             const walls = this.createWalls(start, goal);
-            const movableBlocks = this.createMovableBlocks(walls, start, goal);
+            const movableBlocks = this.createPuzzleBlocks(walls, start, goal);
             const board = new Board(this.size, walls, start, goal, movableBlocks);
-            const pushStart = new Position(goal.row, goal.column - 4);
 
-            // The player must be able to reach the space behind the horizontal
-            // goal block. This keeps every generated board playable.
-            if (this.findPath(board, start, pushStart, true)) return board;
+            if (this.canReachPuzzleStart(board)) return board;
         }
 
         throw new Error("Unable to generate a playable arena.");
@@ -45,6 +42,12 @@ export class BoardGen {
             addWall(index, this.size - 1);
         }
 
+        // Build a short starting corridor. The player must push the first
+        // block four spaces to the right before they can leave the start area.
+        for (let column = 1; column <= 4; column += 1) {
+            addWall(2, column);
+        }
+
         // Build a narrow goal lane. The walls above and below it prevent the
         // player from walking around the blocks, while the cap lets a block
         // pass over the goal without making the block itself the win trigger.
@@ -55,8 +58,9 @@ export class BoardGen {
         addWall(goal.row, goal.column + 3);
 
         const reserved = (row, column) => (
-            row >= goal.row - 1 && row <= goal.row + 1 &&
-            column >= goal.column - 4 && column <= goal.column + 3
+            (row >= goal.row - 1 && row <= goal.row + 1 &&
+                column >= goal.column - 4 && column <= goal.column + 3) ||
+            (row >= 1 && row <= 2 && column >= 1 && column <= 5)
         );
 
         // Add short, separated wall segments so the arena has structure while
@@ -94,10 +98,11 @@ export class BoardGen {
         return walls;
     }
 
-    createMovableBlocks(walls, start, goal) {
+    createPuzzleBlocks(walls, start, goal) {
         const blocks = [
             new Position(goal.row, goal.column - 1),
-            new Position(goal.row, goal.column - 3)
+            new Position(goal.row, goal.column - 3),
+            new Position(start.row, start.column + 1)
         ];
         const wallKeys = new Set(walls.map((wall) => `${wall.row},${wall.column}`));
 
@@ -112,6 +117,7 @@ export class BoardGen {
                 !candidate.equals(goal) &&
                 !blocks.some((block) => block.equals(candidate)) &&
                 !(candidate.row === goal.row && candidate.column >= goal.column - 4 && candidate.column <= goal.column + 2) &&
+                !(candidate.row >= 1 && candidate.row <= 2 && candidate.column >= 1 && candidate.column <= 5) &&
                 this.hasOpenSpaceAround(candidate, wallKeys)
             ) {
                 blocks.push(candidate);
@@ -119,6 +125,28 @@ export class BoardGen {
         }
 
         return blocks;
+    }
+
+    canReachPuzzleStart(board) {
+        const pushStart = new Position(board.goal.row, board.goal.column - 4);
+        // The puzzle has a known opening: push the start block right four
+        // spaces, then reach the goal lane and push its two blocks right.
+        const startBlock = board.getMovableBlock(board.start.movedBy(0, 1));
+        if (!startBlock) return false;
+
+        for (let step = 0; step < 4; step += 1) {
+            const destination = startBlock.movedBy(0, 1);
+            if (!board.isInside(destination) || board.isWall(destination) || board.isMovableBlock(destination)) {
+                return false;
+            }
+            startBlock.column += 1;
+        }
+
+        const playerAfterOpening = board.start.movedBy(0, 4);
+        const reachable = this.findPath(board, playerAfterOpening, pushStart, true);
+
+        startBlock.column -= 4;
+        return reachable;
     }
 
     hasOpenSpaceAround(position, wallKeys) {
