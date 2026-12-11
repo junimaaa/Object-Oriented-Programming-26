@@ -17,7 +17,7 @@ export class BoardGen {
             const walls = this.createWalls(start, goal);
             const movableBlocks = this.createMovableBlocks(walls, start, goal);
             const board = new Board(this.size, walls, start, goal, movableBlocks);
-            const pushStart = new Position(goal.row, goal.column - 2);
+            const pushStart = new Position(goal.row, goal.column - 4);
 
             // The player must be able to reach the space behind the horizontal
             // goal block. This keeps every generated board playable.
@@ -45,22 +45,26 @@ export class BoardGen {
             addWall(index, this.size - 1);
         }
 
-        // The goal is in a pocket. Its right and lower sides are static walls,
-        // so the player cannot walk around a block and enter the goal directly.
-        addWall(goal.row, goal.column + 1);
-        addWall(goal.row + 1, goal.column);
+        // Build a narrow goal lane. The walls above and below it prevent the
+        // player from walking around the blocks, while the cap lets a block
+        // pass over the goal without making the block itself the win trigger.
+        for (let column = goal.column - 4; column <= goal.column + 1; column += 1) {
+            addWall(goal.row - 1, column);
+            addWall(goal.row + 1, column);
+        }
+        addWall(goal.row, goal.column + 2);
 
         const reserved = (row, column) => (
-            row >= goal.row - 2 && row <= goal.row + 1 &&
-            column >= goal.column - 2 && column <= goal.column + 1
+            row >= goal.row - 1 && row <= goal.row + 1 &&
+            column >= goal.column - 4 && column <= goal.column + 2
         );
 
         // Add short, separated wall segments so the arena has structure while
         // remaining an open room rather than a one-cell-wide maze.
-        const segmentCount = Math.floor(this.size * 0.7);
+        const segmentCount = Math.max(1, Math.floor(this.size / 5));
         for (let segment = 0; segment < segmentCount; segment += 1) {
             const horizontal = Math.random() < 0.5;
-            const length = this.randomInteger(2, 4);
+            const length = this.randomInteger(2, 3);
             const row = this.randomInteger(2, this.size - 4);
             const column = this.randomInteger(2, this.size - 4);
             const cells = [];
@@ -93,11 +97,11 @@ export class BoardGen {
     createMovableBlocks(walls, start, goal) {
         const blocks = [
             new Position(goal.row, goal.column - 1),
-            new Position(goal.row - 1, goal.column)
+            new Position(goal.row, goal.column - 3)
         ];
         const wallKeys = new Set(walls.map((wall) => `${wall.row},${wall.column}`));
 
-        for (let attempt = 0; attempt < 100; attempt += 1) {
+        for (let attempt = 0; attempt < 600 && blocks.length < 8; attempt += 1) {
             const candidate = new Position(
                 this.randomInteger(2, this.size - 3),
                 this.randomInteger(2, this.size - 3)
@@ -107,10 +111,10 @@ export class BoardGen {
                 !candidate.equals(start) &&
                 !candidate.equals(goal) &&
                 !blocks.some((block) => block.equals(candidate)) &&
+                !(candidate.row === goal.row && candidate.column >= goal.column - 4 && candidate.column <= goal.column + 1) &&
                 this.hasOpenSpaceAround(candidate, wallKeys)
             ) {
                 blocks.push(candidate);
-                return blocks;
             }
         }
 

@@ -41,7 +41,7 @@ export class Game {
         this.player.moveTo(nextPosition);
         this.moveCounter.increase();
 
-        if (this.player.position.equals(this.board.goal) || this.board.isMovableBlock(this.board.goal)) {
+        if (this.player.position.equals(this.board.goal)) {
             this.handleGoalReached();
         } else {
             this.updateStatus("Keep going.");
